@@ -1,0 +1,82 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Widget Preview related
+.widget_preview/
+
+
+
+Kod snippet'i
+# --- Dava Zekası Özel Kurallar ---
+
+# Alt klasörler dahil tüm build ve önbellekler
+**/build/
+**/.dart_tool/
+**/ios/Pods/
+**/macos/Pods/
+
+# Python sanal ortamı ve önbellek
+**/venv/
+**/.venv/
+**/env/
+**/__pycache__/
+*.pyo
+*.pyd
+
+# Yerel veritabanları ve büyük veri dosyaları (ChromaDB / SQLite / Modeller)
+**/chroma_db/
+**/chroma/
+*.sqlite3
+*.db
+*.bin
+*.safetensors
+
+# Ortam değişkenleri ve hassas API / Firebase anahtarları
+.env
+*.env
+**/google-services.json
+**/GoogleService-Info.plist
+**/firebase_options.dart

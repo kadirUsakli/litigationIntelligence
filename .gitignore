@@ -80,3 +80,10 @@ Kod snippet'i
 **/google-services.json
 **/GoogleService-Info.plist
 **/firebase_options.dart
+
+# Gizli anahtarlar ve gecici dosyalar
+.env
+*.env
+chroma_db/
+__pycache__/
+firepit-log.txt

@@ -863,7 +863,7 @@ class _HomePageState extends State<HomePage> {
                   icon: Icons.picture_as_pdf_rounded,
                   iconColor: const Color(0xFFEF4444),
                   title: 'PDF Dosyası Seç',
-                  subtitle: 'Cihazdan .pdf seçerek POST /analyze-pdf ile analiz et',
+                  subtitle: 'Cihazdan PDF seçerek ile analiz et',
                   onTap: () async {
                     Navigator.pop(sheetCtx);
                     await _pickNativeDocument();
@@ -876,7 +876,7 @@ class _HomePageState extends State<HomePage> {
                   icon: Icons.photo_library_rounded,
                   iconColor: AppTheme.accentCyan,
                   title: 'Galeriden Fotoğraf Seç',
-                  subtitle: 'Fotoğraftaki metni OCR ile okuyup POST /analyze-text ile analiz et',
+                  subtitle: 'Fotoğraf ile analiz et',
                   onTap: () async {
                     Navigator.pop(sheetCtx);
                     await _pickNativeGalleryImage();
@@ -1111,7 +1111,7 @@ class _HomePageState extends State<HomePage> {
                     minLines: 5,
                     style: TextStyle(color: textPrimary, fontSize: 13.5),
                     decoration: InputDecoration(
-                      labelText: 'Dava veya Dilekçe Metni',
+                      labelText: 'Dava veya Dilekçe Metni Gir',
                       alignLabelWithHint: true,
                       filled: true,
                       fillColor: isDark

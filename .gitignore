@@ -49,7 +49,6 @@ app.*.map.json
 
 
 
-Kod snippet'i
 # --- Dava Zekası Özel Kurallar ---
 
 # Alt klasörler dahil tüm build ve önbellekler
@@ -74,16 +73,11 @@ Kod snippet'i
 *.bin
 *.safetensors
 
-# Ortam değişkenleri ve hassas API / Firebase anahtarları
+# Ortam değişkenleri, loglar ve hassas API / Firebase anahtarları
 .env
 *.env
+firepit-log.txt
+serviceAccountKey.json
 **/google-services.json
 **/GoogleService-Info.plist
 **/firebase_options.dart
-
-# Gizli anahtarlar ve gecici dosyalar
-.env
-*.env
-chroma_db/
-__pycache__/
-firepit-log.txt

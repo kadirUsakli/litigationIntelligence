@@ -1,6 +1,6 @@
-# ⚖️ Dava Zekası — Yapay Zeka Destekli Türk Hukuku Asistanı
+# litigationIntelligence
 
-**Dava Zekası**, avukatlar ve hukuk profesyonelleri için geliştirilmiş; dava dilekçelerini, ihtarnameleri ve hukuki evrakları **8 temel Türk Kanunu** üzerine kurulu **RAG (Retrieval-Augmented Generation)** mimarisiyle saniyeler içinde analiz eden mobil hukuk asistanı uygulamasıdır.
+**Dava Zekası (litigationIntelligence)**, avukatlar ve hukuk profesyonelleri için geliştirilmiş; dava dilekçelerini, ihtarnameleri ve hukuki evrakları **8 temel Türk Kanunu** üzerine kurulu **RAG (Retrieval-Augmented Generation)** mimarisiyle saniyeler içinde analiz eden yapay zeka destekli mobil hukuk asistanı uygulamasıdır.
 
 ---
 
@@ -19,10 +19,25 @@ Hukuk pratiğinde yoğun evrak inceleme, ilgili kanun maddelerini tespit etme, s
 
 ## 📱 Ekran Görüntüleri
 
-| Ana Sayfa | Yapay Zeka Analiz Raporu | Evrak Arşivi |
-| :---: | :---: | :---: |
-| <img src="screenshots/home.png" width="260" alt="Ana Sayfa" /> | <img src="screenshots/analysis.png" width="260" alt="Yapay Zeka Analiz Raporu" /> | <img src="screenshots/documents.png" width="260" alt="Evrak Arşivi" /> |
-| *Hızlı analiz kartları ve 8 temel kanun mevzuat araması* | *Dosya özeti, ilgili kanun maddeleri, risk ve strateji raporu* | *Arama, kategori filtreleme ve bulut senkronize evrak geçmişi* |
+### Karşılama & Tanıtım
+| Evrak Analizi | Hızlı Mevzuat | Kurumsal PDF Raporu | Güvenli Evrak Arşivi |
+| :---: | :---: | :---: | :---: |
+| <img src="screenshots/onboarding_1.png" width="210" alt="Karşılama - Evrak Analizi" /> | <img src="screenshots/onboarding_2.png" width="210" alt="Karşılama - Hızlı Mevzuat" /> | <img src="screenshots/onboarding_3.png" width="210" alt="Karşılama - Kurumsal PDF Raporu" /> | <img src="screenshots/onboarding_4.png" width="210" alt="Karşılama - Güvenli Evrak Arşivi" /> |
+
+### Kimlik Doğrulama & Ana Ekranlar
+| Giriş Yap | Üye Ol | Ana Sayfa | Hızlı Mevzuat |
+| :---: | :---: | :---: | :---: |
+| <img src="screenshots/login.png" width="210" alt="Giriş Yap" /> | <img src="screenshots/register.png" width="210" alt="Üye Ol" /> | <img src="screenshots/home.png" width="210" alt="Ana Sayfa" /> | <img src="screenshots/legislation.png" width="210" alt="Hızlı Mevzuat ve Kritik Maddeler" /> |
+
+### Evrak Arşivi, Profil & Kurumsal PDF Çıktısı
+| Evrak Arşivi | Profil & Ayarlar | PDF Raporu (Sayfa 1) | PDF Raporu (Sayfa 2) |
+| :---: | :---: | :---: | :---: |
+| <img src="screenshots/documents.png" width="210" alt="Evrak Arşivi" /> | <img src="screenshots/profile.png" width="210" alt="Profil ve Ayarlar" /> | <img src="screenshots/pdf_report_1.png" width="210" alt="Kurumsal PDF Raporu Sayfa 1" /> | <img src="screenshots/pdf_report_2.png" width="210" alt="Kurumsal PDF Raporu Sayfa 2" /> |
+
+### Yapay Zeka Analiz Raporu
+| Dosya Özeti | Risk Analizi | İlgili Kanun Maddeleri | Strateji Önerileri |
+| :---: | :---: | :---: | :---: |
+| <img src="screenshots/analysis_summary.png" width="210" alt="Analiz Raporu - Dosya Özeti" /> | <img src="screenshots/analysis_risks.png" width="210" alt="Analiz Raporu - Risk Analizi" /> | <img src="screenshots/analysis_statutes.png" width="210" alt="Analiz Raporu - İlgili Kanun Maddeleri" /> | <img src="screenshots/analysis_strategy.png" width="210" alt="Analiz Raporu - Strateji Önerileri" /> |
 
 ---
 
@@ -61,7 +76,7 @@ Hukuk pratiğinde yoğun evrak inceleme, ilgili kanun maddelerini tespit etme, s
 ## 📁 Proje Yapısı
 
 ```text
-dava_zekasi/
+litigationIntelligence/
 ├── lib/
 │   ├── main.dart                         # Uygulama giriş noktası ve Firebase başlatma
 │   ├── models/
@@ -104,8 +119,8 @@ dava_zekasi/
 ### 1. Repoyu Klonlayın
 
 ```bash
-git clone <repo-url>
-cd dava_zekasi
+git clone https://github.com/kadirUsakli/litigationIntelligence.git
+cd litigationIntelligence
 ```
 
 ### 2. Backend (FastAPI + ChromaDB RAG) Kurulumu

@@ -5,13 +5,18 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
+import '../models/document_item.dart';
 import '../models/legislation_data.dart';
 import '../services/auth_service.dart';
 import '../services/firestore_document_service.dart';
 import '../services/legal_api_service.dart';
 import '../services/pdf_report_service.dart';
+import 'document_page.dart';
 import 'multi_page_scan_page.dart';
 import 'onboarding_page.dart';
+import 'profile_page.dart';
+
+export '../models/document_item.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -27,13 +32,9 @@ class _HomePageState extends State<HomePage> {
   final AuthService _authService = AuthService();
   final PageController _tabPageController = PageController();
   int _currentTabIndex = 0;
-  String _selectedCategory = 'Tümü';
-  String _searchQuery = '';
   String _selectedLawCode = 'Tümü';
   String _lawSearchQuery = '';
   String _baroInfo = '';
-  bool _autoOcrEnabled = true;
-  bool _notificationsEnabled = true;
   Stream<List<DocumentItem>>? _cloudDocumentsStream;
 
   @override
@@ -110,14 +111,6 @@ class _HomePageState extends State<HomePage> {
       );
     }
   }
-
-  static const List<String> _categories = [
-    'Tümü',
-    'İş Hukuku',
-    'Borçlar Hukuku',
-    'Ticaret Hukuku',
-    'Diğer',
-  ];
 
   String get _userName {
     final remembered = AuthService.rememberedUserName;
@@ -320,97 +313,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Future<bool> _confirmDeleteDocument(DocumentItem doc) async {
-    HapticFeedback.mediumImpact();
-    final isDark = AppTheme.isDark;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? AppTheme.secondaryNavy : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-          side: BorderSide(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.12)
-                : Colors.black.withValues(alpha: 0.08),
-          ),
-        ),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEF4444).withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.delete_outline_rounded,
-                color: Color(0xFFEF4444),
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Evrakı Sil',
-                style: TextStyle(
-                  color: isDark ? Colors.white : const Color(0xFF0F172A),
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          '"${doc.title}" evrakını kalıcı olarak silmek istediğinize emin misiniz?',
-          style: TextStyle(
-            color: isDark ? AppTheme.textMuted : const Color(0xFF475569),
-            fontSize: 13.5,
-            height: 1.45,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              'Vazgeç',
-              style: TextStyle(
-                color: isDark ? AppTheme.textMuted : const Color(0xFF64748B),
-              ),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFEF4444),
-              foregroundColor: Colors.white,
-              minimumSize: const Size(84, 40),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: const Text('Sil'),
-          ),
-        ],
-      ),
-    );
-    return confirmed == true;
-  }
-
-  List<DocumentItem> get _filteredDocuments {
-    return _recentDocuments.where((doc) {
-      final matchesCategory =
-          _selectedCategory == 'Tümü' || doc.category == _selectedCategory;
-      final q = _searchQuery.trim().toLowerCase();
-      final matchesSearch = q.isEmpty ||
-          doc.title.toLowerCase().contains(q) ||
-          doc.subtitle.toLowerCase().contains(q) ||
-          doc.category.toLowerCase().contains(q);
-      return matchesCategory && matchesSearch;
-    }).toList();
-  }
-
   int get _totalScannedPages {
     var sum = 0;
     for (final doc in _recentDocuments) {
@@ -427,185 +329,51 @@ class _HomePageState extends State<HomePage> {
         .toList();
   }
 
-  Color _categoryColor(String category) {
-    switch (category) {
-      case 'İş Hukuku':
-        return AppTheme.bordeaux;
-      case 'Borçlar Hukuku':
-        return AppTheme.bordeauxDark;
-      case 'Ticaret Hukuku':
-        return AppTheme.courtroomAmber;
-      case 'Ceza Hukuku':
-        return AppTheme.bordeauxLight;
-      case 'Gayrimenkul Hukuku':
-        return AppTheme.courtroomGold;
-      case 'Diğer':
-        return AppTheme.bordeaux;
-      default:
-        return AppTheme.bordeauxDark;
-    }
-  }
-
-  void _signOut() async {
-    HapticFeedback.lightImpact();
-    final isDark = AppTheme.isDark;
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: isDark ? AppTheme.secondaryNavy : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-          side: BorderSide(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.12)
-                : Colors.black.withValues(alpha: 0.08),
-          ),
+  void _openSavedDocumentReport(DocumentItem doc) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => CelseAIReportPage(
+          document: doc,
+          isSaved: true,
+          onSaveDocument: _saveDocumentToStorage,
+          onDeleteDocument: _deleteDocumentFromStorage,
         ),
-        title: Text(
-          'Çıkış Yap',
-          style: TextStyle(
-            color: isDark ? Colors.white : const Color(0xFF0F172A),
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        content: Text(
-          'Hesabınızdan çıkış yapmak istediğinize emin misiniz?',
-          style: TextStyle(
-            color: isDark ? AppTheme.textMuted : const Color(0xFF475569),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(
-              'Vazgeç',
-              style: TextStyle(
-                color: isDark ? AppTheme.textMuted : const Color(0xFF64748B),
-              ),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFEF4444),
-              foregroundColor: Colors.white,
-              minimumSize: const Size(96, 42),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: const Text('Çıkış Yap'),
-          ),
-        ],
       ),
     );
-
-    if (confirm == true) {
-      if (mounted) {
-        setState(() {
-          _cloudDocumentsStream = null;
-          _recentDocuments.clear();
-          _selectedCategory = 'Tümü';
-          _searchQuery = '';
-        });
-      }
-      await _authService.signOut();
-      if (mounted) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const OnboardingPage()),
-          (route) => false,
-        );
-      }
-    }
   }
 
-  void _showEditProfileDialog() {
-    final nameCtrl = TextEditingController(
-      text: _userName.replaceFirst(RegExp(r'^Av\.\s*', caseSensitive: false), ''),
+  Future<void> _handleProfileUpdated(String newName, String newBaro) async {
+    setState(() {
+      if (newName.isNotEmpty) {
+        AuthService.rememberedUserName = newName;
+      }
+      if (newBaro.isNotEmpty) {
+        _baroInfo = newBaro;
+        AuthService.rememberedBaroInfo = newBaro;
+      }
+    });
+    await AuthService.saveUserProfile(
+      ownerId: _activeOwnerId,
+      name: newName.isNotEmpty ? newName : _userName,
+      baroInfo: newBaro.isNotEmpty ? newBaro : _baroInfo,
+      email: _userEmail,
     );
-    final baroCtrl = TextEditingController(text: _baroInfo);
-    final isDark = AppTheme.isDark;
+  }
 
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? AppTheme.secondaryNavy : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: Text(
-          'Profil Bilgilerini Düzenle',
-          style: TextStyle(
-            color: isDark ? Colors.white : const Color(0xFF0F172A),
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              style: TextStyle(
-                color: isDark ? Colors.white : const Color(0xFF0F172A),
-              ),
-              decoration: const InputDecoration(
-                labelText: 'Ad Soyad',
-                prefixIcon: Icon(Icons.person_outline_rounded),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: baroCtrl,
-              style: TextStyle(
-                color: isDark ? Colors.white : const Color(0xFF0F172A),
-              ),
-              decoration: const InputDecoration(
-                labelText: 'Baro & Sicil Bilgisi',
-                prefixIcon: Icon(Icons.badge_outlined),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('İptal'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final newName = nameCtrl.text.trim();
-              final newBaro = baroCtrl.text.trim();
-              setState(() {
-                if (newName.isNotEmpty) {
-                  AuthService.rememberedUserName = newName;
-                }
-                if (newBaro.isNotEmpty) {
-                  _baroInfo = newBaro;
-                  AuthService.rememberedBaroInfo = newBaro;
-                }
-              });
-              await AuthService.saveUserProfile(
-                ownerId: _activeOwnerId,
-                name: newName.isNotEmpty ? newName : _userName,
-                baroInfo: newBaro.isNotEmpty ? newBaro : _baroInfo,
-                email: _userEmail,
-              );
-              if (ctx.mounted) {
-                Navigator.pop(ctx);
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.bordeauxDark,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(96, 42),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: const Text('Kaydet'),
-          ),
-        ],
-      ),
-    );
+  Future<void> _performSignOut() async {
+    if (mounted) {
+      setState(() {
+        _cloudDocumentsStream = null;
+        _recentDocuments.clear();
+      });
+    }
+    await _authService.signOut();
+    if (mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (context) => const OnboardingPage()),
+        (route) => false,
+      );
+    }
   }
 
   Future<ScannedCameraPage?> _captureSingleCameraPage() async {
@@ -679,11 +447,7 @@ class _HomePageState extends State<HomePage> {
     if (confirmedPages == null || confirmedPages.isEmpty || !mounted) return;
 
     final pageCount = confirmedPages.length;
-    _showLoadingOverlay(
-      pageCount == 1
-          ? 'Belge okunuyor ve analiz ediliyor...'
-          : '$pageCount sayfa OCR ile okunuyor ve analiz ediliyor...',
-    );
+    _showLoadingOverlay('Görsel Analiz Ediliyor...');
 
     try {
       final pageSections = <String>[];
@@ -982,35 +746,28 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 30),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const SizedBox(
-                  width: 38,
-                  height: 38,
+                  width: 40,
+                  height: 40,
                   child: CircularProgressIndicator(
-                    strokeWidth: 3,
+                    strokeWidth: 3.2,
                     color: AppTheme.accentCyan,
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 20),
                 Text(
                   message,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: isDark ? Colors.white : const Color(0xFF0F172A),
-                    fontSize: 15,
+                    color: isDark ? Colors.white : AppTheme.lightInkPrimary,
+                    fontSize: 15.5,
                     fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'FastAPI + RAG Türk Hukuku Motoru (${LegalApiService.baseUrl})',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: isDark ? AppTheme.textMuted : const Color(0xFF64748B),
-                    fontSize: 12,
                   ),
                 ),
               ],
@@ -1091,14 +848,7 @@ class _HomePageState extends State<HomePage> {
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'POST /analyze-text uç noktasına doğrudan gönderilir',
-                              style: TextStyle(
-                                color: textSecondary,
-                                fontSize: 12,
-                              ),
-                            ),
+                            
                           ],
                         ),
                       ),
@@ -1165,7 +915,7 @@ class _HomePageState extends State<HomePage> {
     String? fileName,
     bool isTextAnalysis = false,
   }) async {
-    _showLoadingOverlay('Metin RAG Motoru ile Analiz Ediliyor...');
+    _showLoadingOverlay('Metin Analiz Ediliyor...');
     try {
       final apiRes = await LegalApiService.instance.analyzeText(
         text: text,
@@ -1247,7 +997,7 @@ class _HomePageState extends State<HomePage> {
       }
 
       if (!mounted) return;
-      _showLoadingOverlay('PDF Dosyası FastAPI + RAG ile Analiz Ediliyor...');
+      _showLoadingOverlay('PDF Dosyası Analiz Ediliyor...');
       try {
         final apiRes = await LegalApiService.instance.analyzePdf(
           bytes: pdfBytes,
@@ -1308,7 +1058,7 @@ class _HomePageState extends State<HomePage> {
       var ocrExcerpt = (res['excerpt'] as String?)?.trim() ?? '';
 
       if (!mounted) return;
-      _showLoadingOverlay('Belge okunuyor ve analiz ediliyor...');
+      _showLoadingOverlay('Görsel Analiz Ediliyor...');
 
       if (ocrExcerpt.isEmpty && imagePath.isNotEmpty) {
         final recognized = await _nativeChannel.invokeMethod<String>(
@@ -1461,8 +1211,23 @@ class _HomePageState extends State<HomePage> {
                       },
                       children: [
                         _buildHomeTab(isDark),
-                        _buildArchiveTab(isDark),
-                        _buildProfileTab(isDark),
+                        DocumentPage(
+                          documents: _recentDocuments,
+                          isDark: isDark,
+                          onUploadTap: _openUploadSheet,
+                          onOpenDocument: _openSavedDocumentReport,
+                          onDeleteDocument: _deleteDocumentFromStorage,
+                        ),
+                        ProfilePage(
+                          isDark: isDark,
+                          userName: _userName,
+                          userEmail: _userEmail,
+                          baroInfo: _baroInfo,
+                          totalDocuments: _recentDocuments.length,
+                          totalScannedPages: _totalScannedPages,
+                          onSaveProfile: _handleProfileUpdated,
+                          onSignOut: _performSignOut,
+                        ),
                       ],
                     );
                   },
@@ -1908,665 +1673,6 @@ class _HomePageState extends State<HomePage> {
 
         const SliverToBoxAdapter(child: SizedBox(height: 120)),
       ],
-    );
-  }
-
-  Widget _buildArchiveTab(bool isDark) {
-    final docs = _filteredDocuments;
-    final textPrimary = isDark ? AppTheme.textLight : AppTheme.lightInkPrimary;
-    final textSecondary =
-        isDark ? AppTheme.textMuted : AppTheme.lightInkSecondary;
-    final cardColor = isDark ? AppTheme.secondaryNavy : Colors.white;
-    final borderColor = isDark ? AppTheme.darkBorder : AppTheme.lightBorder;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Evrak Arşivi',
-                      style: TextStyle(
-                        color: textPrimary,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Toplam ${_recentDocuments.length} kayıtlı hukuki belge',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: textSecondary, fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              ElevatedButton.icon(
-                onPressed: _openUploadSheet,
-                icon: const Icon(Icons.upload_file_rounded, size: 18),
-                label: const Text('Dosya Yükle'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.bordeauxDark,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(118, 42),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          Container(
-            decoration: BoxDecoration(
-              color: cardColor,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: borderColor),
-            ),
-            child: TextField(
-              onChanged: (val) => setState(() => _searchQuery = val),
-              style: TextStyle(color: textPrimary, fontSize: 14),
-              decoration: InputDecoration(
-                hintText: 'Dava adı, müvekkil veya kategori ara...',
-                hintStyle: TextStyle(color: textSecondary, fontSize: 13.5),
-                prefixIcon: Icon(Icons.search_rounded, color: textSecondary),
-                fillColor: Colors.transparent,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          SizedBox(
-            height: 38,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemCount: _categories.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final category = _categories[index];
-                final isSelected = _selectedCategory == category;
-                return GestureDetector(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _selectedCategory = category);
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppTheme.bordeauxDark
-                          : (isDark ? AppTheme.secondaryNavy : Colors.white),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: isSelected
-                            ? AppTheme.bordeauxLight
-                            : borderColor,
-                      ),
-                    ),
-                    child: Text(
-                      category,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: isSelected ? Colors.white : textSecondary,
-                        fontSize: 12,
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          Expanded(
-            child: docs.isEmpty
-                ? Center(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.only(bottom: 115),
-                      child: _buildEmptyDocumentsState(isDark),
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 115),
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: docs.length,
-                    itemBuilder: (context, index) =>
-                        _buildDocumentTile(docs[index], isDark),
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildProfileTab(bool isDark) {
-    final textPrimary = isDark ? AppTheme.textLight : AppTheme.lightInkPrimary;
-    final textSecondary =
-        isDark ? AppTheme.textMuted : AppTheme.lightInkSecondary;
-    final cardColor = isDark ? AppTheme.secondaryNavy : Colors.white;
-    final borderColor = isDark ? AppTheme.darkBorder : AppTheme.lightBorder;
-
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Profil & Ayarlar',
-            style: TextStyle(
-              color: textPrimary,
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: isDark
-                  ? const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF7F1D1D), Color(0xFF181B20)],
-                    )
-                  : const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF7F1D1D), Color(0xFF450A0A)],
-                    ),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: AppTheme.courtroomGold.withValues(alpha: 0.35),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.bordeauxDark
-                      .withValues(alpha: isDark ? 0.30 : 0.22),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: const Color(0xFFD4AF37),
-                          width: 2,
-                        ),
-                      ),
-                      child: ClipOval(
-                        child: Transform.scale(
-                          scale: 1.45,
-                          child: Image.asset(
-                            'assets/images/adalet-terazisi-yuvarlak-cam-tablo-gla-f5c4d2.jpg',
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const Center(
-                              child: Icon(
-                                Icons.balance_rounded,
-                                color: Color(0xFFD4AF37),
-                                size: 28,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              _userName,
-                              maxLines: 1,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            _userEmail,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppTheme.textMuted,
-                              fontSize: 12,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? AppTheme.accentCyan.withValues(alpha: 0.16)
-                                  : Colors.white.withValues(alpha: 0.22),
-                              borderRadius: BorderRadius.circular(8),
-                              border: isDark
-                                  ? null
-                                  : Border.all(
-                                      color:
-                                          Colors.white.withValues(alpha: 0.35),
-                                    ),
-                            ),
-                            child: Text(
-                              _baroInfo,
-                              style: TextStyle(
-                                color:
-                                    isDark ? AppTheme.accentCyan : Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: _showEditProfileDialog,
-                      icon: const Icon(
-                        Icons.edit_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.22),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.08),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      Column(
-                        children: [
-                          Text(
-                            '${_recentDocuments.length}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          const Text(
-                            'Kayıtlı Evrak',
-                            style: TextStyle(
-                              color: AppTheme.textMuted,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Container(
-                        width: 1,
-                        height: 26,
-                        color: Colors.white.withValues(alpha: 0.12),
-                      ),
-                      Column(
-                        children: [
-                          Text(
-                            '$_totalScannedPages',
-                            style: const TextStyle(
-                              color: Color(0xFF34D399),
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          const Text(
-                            'Toplam Sayfa',
-                            style: TextStyle(
-                              color: AppTheme.textMuted,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Container(
-                        width: 1,
-                        height: 26,
-                        color: Colors.white.withValues(alpha: 0.12),
-                      ),
-                      const Column(
-                        children: [
-                          Text(
-                            'Pro AI',
-                            style: TextStyle(
-                              color: Color(0xFFFBBF24),
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          SizedBox(height: 2),
-                          Text(
-                            'Hukuk Asistanı',
-                            style: TextStyle(
-                              color: AppTheme.textMuted,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          Text(
-            'Görünüm & Ana Tema',
-            style: TextStyle(
-              color: textPrimary,
-              fontSize: 15.5,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: cardColor,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: borderColor),
-              boxShadow: isDark
-                  ? null
-                  : [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 16,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _buildThemeOptionCard(
-                    title: 'Koyu Tema',
-                    subtitle: 'Gece Laciverti',
-                    icon: Icons.dark_mode_rounded,
-                    selected: isDark,
-                    isDark: isDark,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      AppTheme.setDark(true);
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildThemeOptionCard(
-                    title: 'Açık Tema',
-                    subtitle: 'Aydınlık Görünüm',
-                    icon: Icons.light_mode_rounded,
-                    selected: !isDark,
-                    isDark: isDark,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      AppTheme.setDark(false);
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          Text(
-            'Uygulama Ayarları',
-            style: TextStyle(
-              color: textPrimary,
-              fontSize: 15.5,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: isDark
-                  ? null
-                  : [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 16,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-            ),
-            child: Material(
-              color: cardColor,
-              clipBehavior: Clip.antiAlias,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-                side: BorderSide(color: borderColor),
-              ),
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    value: _autoOcrEnabled,
-                    activeThumbColor: Colors.white,
-                    activeTrackColor: AppTheme.bordeauxDark,
-                    onChanged: (v) => setState(() => _autoOcrEnabled = v),
-                    secondary: Icon(
-                      Icons.document_scanner_rounded,
-                      color: isDark
-                          ? const Color(0xFFEF4444)
-                          : AppTheme.bordeaux,
-                    ),
-                    title: Text(
-                      'Otomatik OCR Metin Çözümleme',
-                      style: TextStyle(
-                        color: textPrimary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    subtitle: Text(
-                      'Kamera ile çekilen belgeleri anında metne dönüştür',
-                      style: TextStyle(color: textSecondary, fontSize: 12),
-                    ),
-                  ),
-                  Divider(height: 1, color: borderColor),
-                  SwitchListTile(
-                    value: _notificationsEnabled,
-                    activeThumbColor: Colors.white,
-                    activeTrackColor: AppTheme.bordeauxDark,
-                    onChanged: (v) => setState(() => _notificationsEnabled = v),
-                    secondary: Icon(
-                      Icons.notifications_active_rounded,
-                      color: isDark
-                          ? AppTheme.courtroomGold
-                          : AppTheme.courtroomAmber,
-                    ),
-                    title: Text(
-                      'Süre & Celse Hatırlatıcıları',
-                      style: TextStyle(
-                        color: textPrimary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    subtitle: Text(
-                      'Kesin süre ve itiraz tarihleri için bildirim al',
-                      style: TextStyle(color: textSecondary, fontSize: 12),
-                    ),
-                  ),
-                  Divider(height: 1, color: borderColor),
-                  ListTile(
-                    onTap: _showEditProfileDialog,
-                    leading: const Icon(
-                      Icons.person_rounded,
-                      color: Color(0xFFD4AF37),
-                    ),
-                    title: Text(
-                      'Avukat & Baro Bilgilerini Güncelle',
-                      style: TextStyle(
-                        color: textPrimary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      color: textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 24),
-
-          ElevatedButton.icon(
-            onPressed: _signOut,
-            icon: const Icon(Icons.logout_rounded, size: 20),
-            label: const Text(
-              'Hesaptan Çıkış Yap',
-              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.bordeauxDark,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(double.infinity, 54),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildThemeOptionCard({
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required bool selected,
-    required bool isDark,
-    required VoidCallback onTap,
-  }) {
-    final textPrimary = isDark ? AppTheme.textLight : AppTheme.lightInkPrimary;
-    final textSecondary =
-        isDark ? AppTheme.textMuted : AppTheme.lightInkSecondary;
-    final activeBorder = isDark ? AppTheme.bordeauxLight : AppTheme.bordeauxDark;
-    final activeIcon = isDark ? AppTheme.courtroomGold : AppTheme.bordeauxDark;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: selected
-              ? AppTheme.bordeauxDark.withValues(alpha: isDark ? 0.28 : 0.08)
-              : (isDark ? AppTheme.primaryNavy : AppTheme.lightBackground),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: selected
-                ? activeBorder
-                : (isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
-            width: selected ? 1.8 : 1,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Icon(
-                  icon,
-                  color: selected ? activeIcon : textSecondary,
-                  size: 22,
-                ),
-                if (selected)
-                  Icon(
-                    Icons.check_circle_rounded,
-                    color: activeIcon,
-                    size: 18,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              title,
-              style: TextStyle(
-                color: textPrimary,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              style: TextStyle(
-                color: textSecondary,
-                fontSize: 11.5,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -3502,297 +2608,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildEmptyDocumentsState(bool isDark) {
-    final cardColor = isDark ? AppTheme.secondaryNavy : Colors.white;
-    final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
-    final textSecondary =
-        isDark ? AppTheme.textMuted : const Color(0xFF64748B);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 28),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.08)
-              : Colors.black.withValues(alpha: 0.07),
-        ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppTheme.accentCyan.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.folder_open_rounded,
-              color: AppTheme.accentCyan,
-              size: 30,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Henüz Kayıtlı Evrak Bulunmuyor',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: textPrimary,
-              fontSize: 15.5,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Kameradan tarayarak, PDF/fotoğraf yükleyerek veya metin yapıştırarak ilk yapay zeka hukuk analizinizi başlatıp kaydedebilirsiniz.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: textSecondary,
-              fontSize: 12.5,
-              height: 1.45,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDocumentTile(DocumentItem doc, bool isDark) {
-    final textPrimary = isDark ? AppTheme.textLight : AppTheme.lightInkPrimary;
-    final textSecondary =
-        isDark ? AppTheme.textMuted : AppTheme.lightInkSecondary;
-    final cardColor = isDark ? AppTheme.secondaryNavy : Colors.white;
-    final catColor = _categoryColor(doc.category);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Dismissible(
-        key: ValueKey('doc_${doc.id}'),
-        direction: DismissDirection.endToStart,
-        confirmDismiss: (_) => _confirmDeleteDocument(doc),
-        onDismissed: (_) => _deleteDocumentFromStorage(doc),
-        background: Container(
-          alignment: Alignment.centerRight,
-          padding: const EdgeInsets.symmetric(horizontal: 22),
-          decoration: BoxDecoration(
-            color: const Color(0xFFEF4444).withValues(alpha: 0.18),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: const Color(0xFFEF4444).withValues(alpha: 0.45),
-              width: 1,
-            ),
-          ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Sil',
-                style: TextStyle(
-                  color: Color(0xFFF87171),
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(width: 6),
-              Icon(
-                Icons.delete_outline_rounded,
-                color: Color(0xFFF87171),
-                size: 22,
-              ),
-            ],
-          ),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () {
-              HapticFeedback.lightImpact();
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => CelseAIReportPage(
-                    document: doc,
-                    isSaved: true,
-                    onSaveDocument: _saveDocumentToStorage,
-                    onDeleteDocument: _deleteDocumentFromStorage,
-                  ),
-                ),
-              );
-            },
-            borderRadius: BorderRadius.circular(18),
-            child: Container(
-              padding: const EdgeInsets.all(15),
-              decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : Colors.black.withValues(alpha: 0.06),
-                  width: 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.05),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      color: catColor.withValues(alpha: 0.13),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: catColor.withValues(alpha: 0.30),
-                      ),
-                    ),
-                    child: (doc.imagePath != null && doc.imagePath!.isNotEmpty)
-                        ? Image.file(
-                            File(doc.imagePath!),
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => Center(
-                              child: Icon(
-                                Icons.description_rounded,
-                                color: catColor,
-                                size: 22,
-                              ),
-                            ),
-                          )
-                        : Center(
-                            child: Icon(
-                              Icons.description_rounded,
-                              color: catColor,
-                              size: 22,
-                            ),
-                          ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          doc.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: textPrimary,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.1,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          doc.subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: textSecondary,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: catColor.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  doc.category,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: catColor,
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(
-                              Icons.calendar_today_rounded,
-                              size: 11,
-                              color: AppTheme.textDim.withValues(alpha: 0.9),
-                            ),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                doc.date,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppTheme.textDim,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                doc.isTextAnalysis
-                                    ? '• Metin Analizi'
-                                    : '• ${doc.pageCount} syf',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: doc.isTextAnalysis
-                                      ? (isDark
-                                          ? AppTheme.courtroomGold
-                                          : AppTheme.courtroomAmber)
-                                      : AppTheme.textDim,
-                                  fontSize: 11,
-                                  fontWeight: doc.isTextAnalysis
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.05)
-                          : Colors.black.withValues(alpha: 0.04),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.chevron_right_rounded,
-                      color: textSecondary,
-                      size: 19,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class CameraScanPage extends StatefulWidget {
@@ -5123,202 +3938,6 @@ class _CelseAIReportPageState extends State<CelseAIReportPage> {
           child,
         ],
       ),
-    );
-  }
-}
-
-class DocumentItem {
-  final String id;
-  final String ownerId;
-  final String title;
-  final String subtitle;
-  final String date;
-  final String category;
-  final int pageCount;
-  final bool isTextAnalysis;
-  final String aiSummary;
-  final List<String> statute;
-  final List<StatuteItem> statuteDetails;
-  final List<RiskItem> riskAnalizi;
-  final List<String> recommendations;
-  final String? imagePath;
-  final String? dosyaAdi;
-
-  DocumentItem({
-    String? id,
-    this.ownerId = '',
-    required this.title,
-    required this.subtitle,
-    required this.date,
-    required this.category,
-    required this.pageCount,
-    this.isTextAnalysis = false,
-    required this.aiSummary,
-    required this.statute,
-    required this.recommendations,
-    this.statuteDetails = const [],
-    this.riskAnalizi = const [],
-    this.imagePath,
-    this.dosyaAdi,
-  }) : id = id ?? 'doc_${DateTime.now().microsecondsSinceEpoch}';
-
-  DocumentItem copyWithOwner(String newOwnerId) {
-    return DocumentItem(
-      id: id,
-      ownerId: newOwnerId,
-      title: title,
-      subtitle: subtitle,
-      date: date,
-      category: category,
-      pageCount: pageCount,
-      isTextAnalysis: isTextAnalysis,
-      aiSummary: aiSummary,
-      statute: statute,
-      statuteDetails: statuteDetails,
-      riskAnalizi: riskAnalizi,
-      recommendations: recommendations,
-      imagePath: imagePath,
-      dosyaAdi: dosyaAdi,
-    );
-  }
-
-  factory DocumentItem.fromApiResponse(
-    LegalAnalysisResponse res, {
-    String? imagePath,
-    String? fallbackFileName,
-    int? overridePageCount,
-    bool isTextAnalysis = false,
-  }) {
-    final now = DateTime.now();
-    const months = [
-      'Oca',
-      'Şub',
-      'Mar',
-      'Nis',
-      'May',
-      'Haz',
-      'Tem',
-      'Ağu',
-      'Eyl',
-      'Eki',
-      'Kas',
-      'Ara',
-    ];
-    final formattedDate =
-        '${now.day} ${months[now.month - 1]} ${now.year}';
-
-    final effectiveFile = res.dosyaAdi ?? fallbackFileName;
-    final subtitleText =
-        (effectiveFile != null && effectiveFile.trim().isNotEmpty)
-            ? 'RAG Analizi • $effectiveFile'
-            : '${res.kategori} • RAG Hukuk Analizi';
-
-    final simpleStatutes = res.ilgiliKanunMaddeleri
-        .map(
-          (s) => s.uygulamaYorumu.isNotEmpty
-              ? '${s.kanunVeMadde}: ${s.uygulamaYorumu}'
-              : s.kanunVeMadde,
-        )
-        .toList();
-
-    return DocumentItem(
-      title: res.baslik.isNotEmpty ? res.baslik : 'Hukuki Evrak Analizi',
-      subtitle: subtitleText,
-      date: formattedDate,
-      category: res.kategori.isNotEmpty ? res.kategori : 'Diğer',
-      pageCount: isTextAnalysis
-          ? 0
-          : (overridePageCount ?? res.sayfaSayisi),
-      isTextAnalysis: isTextAnalysis,
-      aiSummary: res.ozet.isNotEmpty
-          ? res.ozet
-          : 'Belge FastAPI + RAG motoru tarafından başarıyla analiz edilmiştir.',
-      statute: simpleStatutes,
-      statuteDetails: res.ilgiliKanunMaddeleri,
-      riskAnalizi: res.riskAnalizi,
-      recommendations: res.stratejiOnerileri,
-      imagePath: imagePath,
-      dosyaAdi: res.dosyaAdi,
-    );
-  }
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'ownerId': ownerId,
-        'title': title,
-        'subtitle': subtitle,
-        'date': date,
-        'category': category,
-        'pageCount': pageCount,
-        'isTextAnalysis': isTextAnalysis,
-        'aiSummary': aiSummary,
-        'statute': statute,
-        'statuteDetails': statuteDetails.map((s) => s.toJson()).toList(),
-        'riskAnalizi': riskAnalizi.map((r) => r.toJson()).toList(),
-        'recommendations': recommendations,
-        'imagePath': imagePath,
-        'dosyaAdi': dosyaAdi,
-      };
-
-  factory DocumentItem.fromJson(Map<String, dynamic> json) {
-    final rawStatuteDetails = json['statuteDetails'];
-    final parsedStatuteDetails = <StatuteItem>[];
-    if (rawStatuteDetails is List) {
-      for (final item in rawStatuteDetails) {
-        if (item is Map) {
-          parsedStatuteDetails.add(
-            StatuteItem.fromJson(Map<String, dynamic>.from(item)),
-          );
-        }
-      }
-    }
-
-    final rawRisks = json['riskAnalizi'];
-    final parsedRisks = <RiskItem>[];
-    if (rawRisks is List) {
-      for (final item in rawRisks) {
-        if (item is Map) {
-          parsedRisks.add(
-            RiskItem.fromJson(Map<String, dynamic>.from(item)),
-          );
-        }
-      }
-    }
-
-    final rawStatute = json['statute'];
-    final parsedStatute = <String>[];
-    if (rawStatute is List) {
-      for (final item in rawStatute) {
-        if (item != null) parsedStatute.add(item.toString());
-      }
-    }
-
-    final rawRecs = json['recommendations'];
-    final parsedRecs = <String>[];
-    if (rawRecs is List) {
-      for (final item in rawRecs) {
-        if (item != null) parsedRecs.add(item.toString());
-      }
-    }
-
-    return DocumentItem(
-      id: json['id']?.toString(),
-      ownerId: (json['ownerId'] ?? '').toString(),
-      title: (json['title'] ?? 'Hukuki Evrak Analizi').toString(),
-      subtitle: (json['subtitle'] ?? '').toString(),
-      date: (json['date'] ?? 'Bugün').toString(),
-      category: (json['category'] ?? 'Diğer').toString(),
-      pageCount: (json['pageCount'] is int)
-          ? json['pageCount'] as int
-          : (int.tryParse(json['pageCount']?.toString() ?? '') ?? 1),
-      isTextAnalysis: json['isTextAnalysis'] == true,
-      aiSummary: (json['aiSummary'] ?? '').toString(),
-      statute: parsedStatute,
-      statuteDetails: parsedStatuteDetails,
-      riskAnalizi: parsedRisks,
-      recommendations: parsedRecs,
-      imagePath: json['imagePath']?.toString(),
-      dosyaAdi: json['dosyaAdi']?.toString(),
     );
   }
 }

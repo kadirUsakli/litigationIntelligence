@@ -136,7 +136,7 @@ class LegalApiService {
   LegalApiService._();
   static final LegalApiService instance = LegalApiService._();
 
-  static String hostPort = '10.38.144.215:8000';
+  static const String hostPort = '10.196.134.83:8000';
   static String get baseUrl => Uri.http(hostPort).toString();
 
   Future<LegalAnalysisResponse> analyzeText({

@@ -80,4 +80,6 @@ firepit-log.txt
 serviceAccountKey.json
 **/google-services.json
 **/GoogleService-Info.plist
-**/firebase_options.dart
+**/firebase_options.dart**/*.env
+dava_zekasi_backend/kanunlar/*.pdf
+lib/firebase_options.dart
